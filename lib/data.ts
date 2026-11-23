@@ -1,7 +1,10 @@
 import "server-only";
+import { cache } from "react";
 import { db } from "@/lib/db";
-import { defaultTheme, themeConfig, socialLink, gamingGear, gameItem } from "@/lib/validation";
+import { defaultTheme, themeConfig, socialLink, profileExtras } from "@/lib/validation";
+import { ABOUT_DEFAULTS, ABOUT_DETAILS_DEFAULTS, resolveExtras } from "@/lib/profile-features";
 import { getSteamProfile } from "@/lib/steam";
+import { AVATAR_TRANSFORM, BANNER_TRANSFORM, cloudinaryVariant } from "@/lib/image-url";
 import { z } from "zod";
 import type { Profile } from "@/generated/prisma/client";
 
@@ -43,9 +46,27 @@ export function editableProfile(profile: Profile) {
     messagesEnabled,
     analyticsEnabled,
     retentionDays,
-    socialLinks: z.array(socialLink).safeParse(profile.socialLinks).data || [],
-    gamingSetup: gamingGear.safeParse(profile.gamingSetup).data || {},
-    favoriteGames: z.array(gameItem).safeParse(profile.favoriteGames).data || [],
+    socialLinks: parseLinks(profile.socialLinks),
+    extras: editableExtras(profile.extras),
+  };
+}
+
+function parseLinks(value: unknown) {
+  return z.array(socialLink).safeParse(value).data || [];
+}
+
+export function parseExtras(value: unknown) {
+  return profileExtras.safeParse(value).data || {};
+}
+
+/** Extras for the editor, with the About defaults filled in so they get saved. */
+function editableExtras(value: unknown) {
+  const extras = parseExtras(value);
+  return {
+    setup: extras.setup ?? {},
+    about: { ...ABOUT_DEFAULTS, ...(extras.about ?? {}) },
+    features: extras.features ?? {},
+    aboutDetails: { ...ABOUT_DETAILS_DEFAULTS, ...(extras.aboutDetails ?? {}) },
   };
 }
 
@@ -83,7 +104,11 @@ export async function getDiscordPresence(discordId?: string | null) {
   }
 }
 
-export async function publicProfile() {
+/**
+ * Wrapped in React's cache(): generateMetadata and the page both call this, and
+ * within one request they now share a single DB read plus Lanyard/Steam fetch.
+ */
+export const publicProfile = cache(async function publicProfile() {
   const profile = await ensureProfile();
   const [theme, discordPresence, steamProfile] = await Promise.all([
     db.theme.findFirst({
@@ -98,8 +123,9 @@ export async function publicProfile() {
     username: profile.username,
     bio: profile.bio,
     status: profile.status,
-    avatarUrl: profile.avatarUrl,
-    bannerUrl: profile.bannerUrl,
+    // Public pages get resized, compressed variants; the editor keeps the originals.
+    avatarUrl: cloudinaryVariant(profile.avatarUrl, AVATAR_TRANSFORM),
+    bannerUrl: cloudinaryVariant(profile.bannerUrl, BANNER_TRANSFORM),
     musicUrl: profile.musicUrl,
     trackTitle: profile.trackTitle,
     trackArtist: profile.trackArtist,
@@ -109,9 +135,8 @@ export async function publicProfile() {
     discordPresence,
     steamId: profile.steamId || null,
     steamProfile,
-    socialLinks: z.array(socialLink).safeParse(profile.socialLinks).data || [],
-    gamingSetup: gamingGear.safeParse(profile.gamingSetup).data || {},
-    favoriteGames: z.array(gameItem).safeParse(profile.favoriteGames).data || [],
+    socialLinks: parseLinks(profile.socialLinks),
+    ...resolveExtras(parseExtras(profile.extras)),
     messagesEnabled: profile.messagesEnabled,
     publicMessages: profile.publicMessages,
     analyticsEnabled: profile.analyticsEnabled,
@@ -124,4 +149,4 @@ export async function publicProfile() {
         }
       : { id: "default", name: "Nebula", configuration: defaultTheme },
   };
-}
+});

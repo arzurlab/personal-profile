@@ -1,7 +1,8 @@
 import { ImageResponse } from "next/og";
-import { ensureProfile } from "@/lib/data";
+import { ensureProfile, parseExtras } from "@/lib/data";
+import { resolveExtras } from "@/lib/profile-features";
+import { cloudinaryVariant } from "@/lib/image-url";
 import { db } from "@/lib/db";
-import { gamingGear } from "@/lib/validation";
 
 export const runtime = "nodejs";
 
@@ -15,11 +16,11 @@ export async function GET() {
 
     const config = (theme?.configuration as Record<string, unknown>) || {};
     const accent = typeof config.accent === "string" ? config.accent : "#bb9aff";
-    const gear = gamingGear.safeParse(profile.gamingSetup).data || {};
+    const { about } = resolveExtras(parseExtras(profile.extras));
 
-    const displayName = profile.displayName || "Gamer";
-    const username = profile.username || "gamer";
-    const bio = profile.bio || "Competitive gamer, tech enthusiast, and builder.";
+    const displayName = profile.displayName || "Profile";
+    const username = profile.username || "profile";
+    const bio = profile.bio || about.tagline || "";
 
     // Safely prefetch avatar to base64 data URI to prevent Satori fetch failed crash
     let avatarDataUri: string | null = null;
@@ -27,7 +28,7 @@ export async function GET() {
       try {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 2500);
-        const res = await fetch(profile.avatarUrl, {
+        const res = await fetch(cloudinaryVariant(profile.avatarUrl, "c_fill,g_auto,w_320,h_320,q_auto,f_jpg")!, {
           signal: controller.signal,
           headers: { "User-Agent": "Mozilla/5.0" },
         });
@@ -43,13 +44,9 @@ export async function GET() {
       }
     }
 
-    const gpu = gear.gpu || gear.laptopGpu || null;
-    const cpu = gear.cpu || gear.laptopCpu || null;
-    const hardwareBadge = gpu ? `${gpu}` : cpu ? `${cpu}` : "High-Performance Rig";
-
-    const topGame = Array.isArray(profile.favoriteGames) && profile.favoriteGames.length > 0
-      ? (profile.favoriteGames[0] as { title?: string })?.title
-      : null;
+    // Two small badges along the bottom of the card.
+    const roleBadge = about.enabled ? about.role || null : null;
+    const teamBadge = about.enabled ? about.team || null : null;
 
     return new ImageResponse(
       (
@@ -124,7 +121,7 @@ export async function GET() {
                   display: "flex",
                 }}
               >
-                GAMER SANCTUM // VERIFIED PROFILE CARD
+                PROFILE CARD
               </span>
             </div>
 
@@ -260,7 +257,7 @@ export async function GET() {
             </div>
           </div>
 
-          {/* Bottom Badges & Hardware Stats */}
+          {/* Bottom badges: role and team */}
           <div
             style={{
               display: "flex",
@@ -272,7 +269,7 @@ export async function GET() {
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-              {hardwareBadge && (
+              {roleBadge && (
                 <div
                   style={{
                     display: "flex",
@@ -288,11 +285,11 @@ export async function GET() {
                   }}
                 >
                   <span style={{ color: accent }}>⚡</span>
-                  <span>{hardwareBadge}</span>
+                  <span>{roleBadge}</span>
                 </div>
               )}
 
-              {topGame && (
+              {teamBadge && (
                 <div
                   style={{
                     display: "flex",
@@ -307,8 +304,8 @@ export async function GET() {
                     fontWeight: 600,
                   }}
                 >
-                  <span>🎮</span>
-                  <span>{topGame}</span>
+                  <span>☕</span>
+                  <span>{teamBadge}</span>
                 </div>
               )}
 
@@ -368,6 +365,11 @@ export async function GET() {
       {
         width: 1200,
         height: 630,
+        // Let the CDN keep the rendered card for an hour (and serve the old one
+        // while re-rendering for a day) instead of redrawing it on every crawl.
+        headers: {
+          "Cache-Control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
+        },
       }
     );
   } catch (error) {

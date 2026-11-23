@@ -46,8 +46,6 @@ export async function POST(request: Request) {
     if (parsed.data.eventType === "social_link_click") {
       linkId = parsed.data.linkId;
       actionDesc = `Clicked Link: ${linkId}`;
-    } else if (parsed.data.eventType === "interaction") {
-      actionDesc = parsed.data.action;
     } else if (parsed.data.action) {
       actionDesc = parsed.data.action;
     }

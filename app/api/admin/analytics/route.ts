@@ -62,10 +62,10 @@ export async function GET(request: Request) {
 
     return json({
       data: {
-        totalViews: Math.max(totalViews, visitorTelemetry.totalTrackedSessions),
-        rangeViews: Math.max(rangeViews, visitorTelemetry.totalTrackedSessions),
-        uniqueVisitors: rawUnique[0]?.count || visitorTelemetry.totalTrackedSessions,
-        viewsToday: daily.at(-1)?.views || 1,
+        totalViews,
+        rangeViews,
+        uniqueVisitors: rawUnique[0]?.count ?? 0,
+        viewsToday: daily.at(-1)?.views ?? 0,
         views7Days: daily.slice(-7).reduce((n, d) => n + d.views, 0),
         daily,
         links: rawLinks,
@@ -80,21 +80,20 @@ export async function GET(request: Request) {
       const d = new Date(start);
       d.setUTCDate(d.getUTCDate() + i);
       const date = d.toISOString().slice(0, 10);
-      return { date, views: i === daysCount - 1 ? visitorTelemetry.totalTrackedSessions : 0 };
+      return { date, views: 0 };
     });
 
     return json({
       data: {
-        totalViews: visitorTelemetry.totalTrackedSessions || 1,
-        rangeViews: visitorTelemetry.totalTrackedSessions || 1,
-        uniqueVisitors: Math.max(1, Math.round(visitorTelemetry.totalTrackedSessions * 0.8)),
-        viewsToday: 1,
-        views7Days: visitorTelemetry.totalTrackedSessions || 1,
+        // Database unavailable: report zeros rather than invented numbers.
+        totalViews: 0,
+        rangeViews: 0,
+        uniqueVisitors: 0,
+        viewsToday: 0,
+        views7Days: 0,
         daily,
-        links: [
-          { id: "discord", clicks: 5 },
-          { id: "steam", clicks: 4 },
-        ],
+        links: [],
+        unavailable: true,
         visitorDetails: visitorTelemetry,
       },
     });

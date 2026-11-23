@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 export function createAuth(allowProvisioning = false) {
   return betterAuth({
     database: prismaAdapter(db, { provider: "postgresql" }),
-    emailAndPassword: { enabled: true, disableSignUp: !allowProvisioning, minPasswordLength: 14 },
+    emailAndPassword: { enabled: true, disableSignUp: !allowProvisioning, minPasswordLength: 8 },
     session: { expiresIn: 60 * 60 * 24 * 7, updateAge: 60 * 60 * 24 },
     advanced: { defaultCookieAttributes: { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" } },
     user: { additionalFields: { role: { type: "string", defaultValue: "admin", input: false } } },

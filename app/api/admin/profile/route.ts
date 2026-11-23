@@ -20,24 +20,30 @@ export async function PATCH(request: Request) {
   try {
     if (!(await rateLimit(request, "admin-profile", 30, 3600)))
       return failure("Too many requests", 429);
-    const parsed = profileInput.safeParse(await body(request, 65536));
+    // Partial: the profile editor sends everything, the settings page only its own
+    // switches. Omitted fields are left untouched instead of being reset.
+    const parsed = profileInput.partial().safeParse(await body(request, 65536));
     if (!parsed.success)
       return json(
         { error: "Invalid profile", issues: parsed.error.flatten() },
         400,
       );
+    const { extras, ...fields } = parsed.data;
     const data = await db.profile.update({
       where: { id: "main" },
       data: {
-        ...parsed.data,
-        socialLinks: parsed.data.socialLinks,
-        gamingSetup: parsed.data.gamingSetup ?? {},
-        favoriteGames: parsed.data.favoriteGames ?? [],
+        ...fields,
+        ...(extras !== undefined && { extras: extras ?? {} }),
       },
     });
     return json({ data });
   } catch (error) {
     console.error("admin profile PATCH", error);
-    return failure("Could not save profile", 503);
+    // In development, surface the real cause (e.g. a stale Prisma client) in the editor.
+    const detail =
+      process.env.NODE_ENV !== "production" && error instanceof Error
+        ? `: ${error.message.split("\n").filter(Boolean).at(-1)}`
+        : "";
+    return failure(`Could not save profile${detail}`, 503);
   }
 }

@@ -5,404 +5,161 @@ export const httpsUrl = z.url().max(500).refine(value => {
 }, "Use a valid HTTPS URL");
 const optionalUrl = z.union([httpsUrl, z.literal("")]).transform(v => v || null).nullable().optional();
 export const socialLink = z.object({ id: z.string().regex(/^[a-z0-9-]{1,40}$/), label: z.string().trim().min(1).max(40), url: httpsUrl });
-export const gameSetting = z.object({
-  id: z.string().regex(/^[a-z0-9-]{1,40}$/),
-  game: z.string().trim().min(1).max(50),
-  dpi: z.number().int().min(100).max(32000).nullable().optional(),
-  sens: z.string().trim().max(30).nullable().optional(),
-  edpi: z.string().trim().max(30).nullable().optional(),
-  resolution: z.string().trim().max(50).nullable().optional(),
-  crosshairCode: z.string().trim().max(150).nullable().optional(),
-  pollingRate: z.string().trim().max(30).nullable().optional(),
-  mousepad: z.string().trim().max(60).nullable().optional(),
-  notes: z.string().trim().max(150).nullable().optional(),
-});
+// ---------------------------------------------------------------------------
+// Profile extras — everything beyond identity, media and links.
+// Stored in the `extras` JSON column (DB column name: "gamingSetup").
+// ---------------------------------------------------------------------------
 
-export const clipItem = z.object({
-  id: z.string().regex(/^[a-z0-9-]{1,40}$/),
-  title: z.string().trim().min(1).max(100),
-  videoUrl: httpsUrl,
-  game: z.string().trim().max(50).nullable().optional(),
-  thumbnailUrl: optionalUrl,
-  description: z.string().trim().max(200).nullable().optional(),
-});
+const shortText = (max: number) => z.string().trim().max(max).nullable().optional();
 
-export const tournamentPlacementTier = z.enum([
-  "champion",
-  "runner_up",
-  "podium",
-  "top_eight",
-  "qualified",
-]);
-
-export const tournamentItem = z.object({
-  id: z.string().regex(/^[a-z0-9-]{1,40}$/),
-  tournamentName: z.string().trim().min(1).max(100),
-  game: z.string().trim().min(1).max(60),
-  placement: z.string().trim().min(1).max(50),
-  tier: tournamentPlacementTier.default("podium"),
-  date: z.string().trim().max(30).nullable().optional(),
-  teamName: z.string().trim().max(60).nullable().optional(),
-  role: z.string().trim().max(50).nullable().optional(),
-  format: z.string().trim().max(40).nullable().optional(),
-  prize: z.string().trim().max(50).nullable().optional(),
-  organizer: z.string().trim().max(60).nullable().optional(),
-  link: optionalUrl,
-  highlight: z.string().trim().max(200).nullable().optional(),
-});
-
-export type TournamentTier = z.infer<typeof tournamentPlacementTier>;
-export type TournamentItem = z.infer<typeof tournamentItem>;
-
-export const gamerPassportPlatform = z.enum([
-  "riot",
-  "steam",
-  "discord",
-  "battlenet",
-  "epic",
-  "xbox",
-  "playstation",
-  "switch",
-  "ea",
-  "ubisoft",
-  "custom",
-]);
-
-export const gamerPassportTag = z.object({
-  id: z.string().regex(/^[a-z0-9-]{1,40}$/),
-  platform: gamerPassportPlatform,
-  label: z.string().trim().min(1).max(50),
-  tag: z.string().trim().min(1).max(100),
-  verified: z.boolean().optional(),
-});
-
-export const gamerPassportConfig = z.object({
-  enabled: z.boolean().default(true),
-  callsign: z.string().trim().max(40).nullable().optional(),
-  title: z.string().trim().max(60).nullable().optional(),
-  tagline: z.string().trim().max(80).nullable().optional(),
-  region: z.string().trim().max(40).nullable().optional(),
-  rankTier: z.string().trim().max(40).nullable().optional(),
-  clearanceLevel: z.string().trim().max(30).nullable().optional(),
-  primaryGame: z.string().trim().max(50).nullable().optional(),
-  secondaryGame: z.string().trim().max(50).nullable().optional(),
-  tags: z.array(gamerPassportTag).max(12).optional(),
-});
-
-export type GamerPassportTag = z.infer<typeof gamerPassportTag>;
-export type GamerPassportConfig = z.infer<typeof gamerPassportConfig>;
-
-// 1-Click GG Kudos Reaction System
-export const kudosType = z.enum(["gg", "hype", "cracked", "respect", "mvp"]);
-export type KudosType = z.infer<typeof kudosType>;
-
-export const kudosRecord = z.object({
-  enabled: z.boolean().default(true),
-  gg: z.number().int().min(0).default(0),
-  hype: z.number().int().min(0).default(0),
-  cracked: z.number().int().min(0).default(0),
-  respect: z.number().int().min(0).default(0),
-  mvp: z.number().int().min(0).default(0),
+/** Hardware setup shown on the profile. */
+export const setupSpecs = z.object({
+  enabled: z.boolean(),
+  showOnMainPage: z.boolean(),
+  showOnAboutPage: z.boolean(),
+  setupType: z.enum(["desktop", "laptop", "both"]).nullable(),
+  cpu: shortText(100),
+  gpu: shortText(100),
+  ram: shortText(100),
+  storage: shortText(100),
+  display: shortText(100),
+  mouse: shortText(100),
+  keyboard: shortText(100),
+  headset: shortText(100),
+  laptopModel: shortText(100),
+  laptopCpu: shortText(100),
+  laptopGpu: shortText(100),
+  laptopRam: shortText(100),
+  laptopStorage: shortText(100),
+  laptopDisplay: shortText(100),
 }).partial();
+export type SetupSpecs = z.infer<typeof setupSpecs>;
 
-export type KudosRecord = z.infer<typeof kudosRecord>;
+function isTimeZone(value: string) {
+  if (!value) return true;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
-export const kudosInput = z.object({
-  reaction: kudosType,
-}).strict();
+export const availabilityStatus = z.enum(["open", "busy", "closed"]);
+export type AvailabilityStatus = z.infer<typeof availabilityStatus>;
 
-// RPG Combat & Playstyle Skill Matrix
-export const skillAttribute = z.object({
-  attribute: z.string().trim().min(1).max(40),
-  value: z.number().min(0).max(100),
-  fullMark: z.number().default(100),
-});
-
-export const skillMatrixConfig = z.object({
-  enabled: z.boolean().default(true),
-  title: z.string().trim().max(60).nullable().optional(),
-  archetype: z.string().trim().max(60).nullable().optional(),
-  primaryRole: z.string().trim().max(50).nullable().optional(),
-  signatureAgent: z.string().trim().max(50).nullable().optional(),
-  winRate: z.string().trim().max(20).nullable().optional(),
-  kda: z.string().trim().max(20).nullable().optional(),
-  attributes: z.array(skillAttribute).min(3).max(8).optional(),
-});
-
-export type SkillAttribute = z.infer<typeof skillAttribute>;
-export type SkillMatrixConfig = z.infer<typeof skillMatrixConfig>;
-
-// 1. Interactive Visitor Guestbook & Arcade Stamp Station
-export const guestbookPlatform = z.enum([
-  "steam",
-  "discord",
-  "playstation",
-  "xbox",
-  "switch",
-  "pc_casual",
-  "other",
-]);
-export const guestbookSticker = z.enum([
-  "gg",
-  "chill",
-  "gamepad",
-  "tank",
-  "trophy",
-  "fire",
-]);
-
-export const guestbookStamp = z.object({
-  id: z.string().regex(/^[a-z0-9-]{1,40}$/),
-  callsign: z.string().trim().min(1).max(40),
-  platform: guestbookPlatform.default("pc_casual"),
-  sticker: guestbookSticker.default("gg"),
-  favoriteGame: z.string().trim().max(50).nullable().optional(),
-  message: z.string().trim().min(2).max(400),
-  countryFlag: z.string().max(10).optional(),
-  createdAt: z.string().optional(),
-  isPinned: z.boolean().optional(),
-});
-
-export const guestbookConfig = z.object({
-  enabled: z.boolean().default(true),
-  title: z.string().trim().max(60).nullable().optional(),
-  subtitle: z.string().trim().max(120).nullable().optional(),
-  stamps: z.array(guestbookStamp).max(50).optional(),
-});
-
-export const guestbookInput = z.object({
-  callsign: z.string().trim().min(1).max(40),
-  platform: guestbookPlatform.default("pc_casual"),
-  sticker: guestbookSticker.default("gg"),
-  favoriteGame: z.string().trim().max(50).nullable().optional(),
-  message: z.string().trim().min(2).max(400),
-}).strict();
-
-export type GuestbookPlatform = z.infer<typeof guestbookPlatform>;
-export type GuestbookSticker = z.infer<typeof guestbookSticker>;
-export type GuestbookStamp = z.infer<typeof guestbookStamp>;
-export type GuestbookConfig = z.infer<typeof guestbookConfig>;
-export type GuestbookInput = z.infer<typeof guestbookInput>;
-
-// 2. Chill Gaming Lounge Floating Music Player & Soundscapes
-export const chillLoungeTrack = z.enum(["lofi", "rain", "arcade", "synthwave"]);
-export type ChillLoungeTrack = z.infer<typeof chillLoungeTrack>;
-
-export const chillLoungeConfig = z.object({
-  enabled: z.boolean().default(true),
-  defaultTrack: chillLoungeTrack.default("lofi"),
-  customAudioUrl: optionalUrl,
-  ambientTitle: z.string().trim().max(60).nullable().optional(),
-  autoPlayMuted: z.boolean().default(false),
+/** The light "who am I" info: nickname, role, team, tagline, portfolio. */
+export const aboutInfo = z.object({
+  enabled: z.boolean(),
+  nickname: shortText(40),
+  role: shortText(60),
+  team: shortText(80),
+  tagline: shortText(160),
+  portfolioUrl: optionalUrl,
+  /** Whether the availability badge is shown at all. */
+  availableForWork: z.boolean(),
+  availability: availabilityStatus,
+  /** IANA zone, e.g. "Asia/Phnom_Penh" — shown as a live local clock. */
+  timezone: z.string().trim().max(60).refine(isTimeZone, "Unknown time zone").nullable().optional(),
+  replyTime: shortText(60),
 }).partial();
-export type ChillLoungeConfig = z.infer<typeof chillLoungeConfig>;
+export type AboutInfo = z.infer<typeof aboutInfo>;
 
-// 3. Casual Corner & Cozy Games Shelf
-export const casualGameStatus = z.enum(["vibing", "comfort", "coop", "completed"]);
-export type CasualGameStatus = z.infer<typeof casualGameStatus>;
-
-export const casualGameItem = z.object({
-  id: z.string().regex(/^[a-z0-9-]{1,40}$/),
-  title: z.string().trim().min(1).max(80),
-  coverUrl: optionalUrl,
-  status: casualGameStatus.default("vibing"),
-  rating: z.number().min(0).max(10).nullable().optional(),
-  hours: z.number().int().min(0).max(99999).nullable().optional(),
-  lowSpecFriendly: z.boolean().default(true),
-  notes: z.string().trim().max(200).nullable().optional(),
-});
-
-export const casualCornerConfig = z.object({
-  enabled: z.boolean().default(true),
-  headline: z.string().trim().max(80).nullable().optional(),
-  description: z.string().trim().max(200).nullable().optional(),
-  games: z.array(casualGameItem).max(20).optional(),
-});
-export type CasualGameItem = z.infer<typeof casualGameItem>;
-export type CasualCornerConfig = z.infer<typeof casualCornerConfig>;
-
-// 4. Potato PC & Low-Spec Optimization Guide
-export const potatoTweakCategory = z.enum([
-  "windows",
-  "resolution",
-  "launch_options",
-  "graphics",
-  "network",
-]);
-export type PotatoTweakCategory = z.infer<typeof potatoTweakCategory>;
-export const potatoPcTweak = z.object({
-  id: z.string().regex(/^[a-z0-9-]{1,40}$/),
-  category: potatoTweakCategory.default("windows"),
-  title: z.string().trim().min(1).max(80),
-  description: z.string().trim().max(300),
-  commandToCopy: z.string().trim().max(250).nullable().optional(),
-  fpsGainEst: z.string().trim().max(40).nullable().optional(),
-});
-
-export const potatoPcGuideConfig = z.object({
-  enabled: z.boolean().default(true),
-  title: z.string().trim().max(80).nullable().optional(),
-  targetHardware: z.string().trim().max(100).nullable().optional(),
-  tweaks: z.array(potatoPcTweak).max(20).optional(),
-});
-export type PotatoPcTweak = z.infer<typeof potatoPcTweak>;
-export type PotatoPcGuideConfig = z.infer<typeof potatoPcGuideConfig>;
-
-// 5. Interactive Theme Matrix Switcher
-export const themeMatrixConfig = z.object({
-  enabled: z.boolean().default(true),
-  allowVisitorPresets: z.boolean().default(true),
-});
-export type ThemeMatrixConfig = z.infer<typeof themeMatrixConfig>;
-
-// 6. Interactive Potato Battlestation Spec Inspector
-export const rigPartItem = z.object({
-  id: z.string(),
-  name: z.string().trim().max(80),
-  category: z.enum(["cpu", "gpu", "ram", "storage", "display", "peripherals"]),
-  spec: z.string().trim().max(120),
-  humorNote: z.string().trim().max(160).optional(),
-  upgradeIdea: z.string().trim().max(160).optional(),
-});
-export const rigBenchmarkItem = z.object({
-  game: z.string().trim().max(80),
-  fps: z.number().int().min(1).max(1000),
-  quality: z.string().trim().max(60),
-  verdict: z.string().trim().max(80),
-});
-export const potatoRigConfig = z.object({
-  enabled: z.boolean().default(true),
-  rigName: z.string().trim().max(80).nullable().optional(),
-  rigBadge: z.string().trim().max(60).nullable().optional(),
-  overallVerdict: z.string().trim().max(160).nullable().optional(),
-  parts: z.array(rigPartItem).max(15).optional(),
-  benchmarks: z.array(rigBenchmarkItem).max(10).optional(),
-});
-export type RigPartItem = z.infer<typeof rigPartItem>;
-export type RigBenchmarkItem = z.infer<typeof rigBenchmarkItem>;
-export type PotatoRigConfig = z.infer<typeof potatoRigConfig>;
-
-// 7. Arcade Reaction Speed & Aim Challenge ("Beat My High Score")
-export const reactionGameConfig = z.object({
-  enabled: z.boolean().default(true),
-  title: z.string().trim().max(80).nullable().optional(),
-  ownerScoreMs: z.number().int().min(50).max(2000).default(215),
-  difficulty: z.enum(["chill", "standard", "hardcore"]).default("standard"),
-});
-export type ReactionGameConfig = z.infer<typeof reactionGameConfig>;
-
-// 8. "Can My PC Run It?" — Low-Spec Community Advisor
-export const specAdvisorGameItem = z.object({
-  id: z.string(),
-  title: z.string().trim().max(80),
-  verdict: z.enum(["smooth", "playable", "tweaks_needed", "hazard"]),
-  minSpecs: z.string().trim().max(120),
-  recommendedSettings: z.string().trim().max(160),
-  thermalAlert: z.string().trim().max(160).optional(),
-});
-export const specAdvisorConfig = z.object({
-  enabled: z.boolean().default(true),
-  title: z.string().trim().max(80).nullable().optional(),
-  subtitle: z.string().trim().max(160).nullable().optional(),
-  games: z.array(specAdvisorGameItem).max(20).optional(),
-});
-export type SpecAdvisorGameItem = z.infer<typeof specAdvisorGameItem>;
-export type SpecAdvisorConfig = z.infer<typeof specAdvisorConfig>;
-
-// 9. "Looking For Party" (LFP) Casual Beacon
-export const partyBeaconConfig = z.object({
-  enabled: z.boolean().default(true),
-  status: z.enum(["open", "duo_only", "full_squad", "offline"]).default("open"),
-  headline: z.string().trim().max(80).nullable().optional(),
-  note: z.string().trim().max(250).nullable().optional(),
-  discordInvite: z.string().trim().max(120).nullable().optional(),
-  roomCode: z.string().trim().max(60).nullable().optional(),
-  preferredGames: z.array(z.string().trim().max(40)).max(8).optional(),
-});
-export type PartyBeaconConfig = z.infer<typeof partyBeaconConfig>;
-
-// 10. Daily Micro-Log / Gaming Journal
-export const journalEntryItem = z.object({
-  id: z.string(),
-  date: z.string().trim().max(30),
-  game: z.string().trim().max(60),
-  mood: z.enum(["cozy", "struggling", "hyped", "victorious", "chill"]),
-  content: z.string().trim().max(400),
-  fpsExperienced: z.number().int().min(1).max(500).optional(),
-});
-export const gamingJournalConfig = z.object({
-  enabled: z.boolean().default(true),
-  title: z.string().trim().max(80).nullable().optional(),
-  entries: z.array(journalEntryItem).max(25).optional(),
-});
-export type JournalEntryItem = z.infer<typeof journalEntryItem>;
-export type GamingJournalConfig = z.infer<typeof gamingJournalConfig>;
-
-export const gamingGear = z.object({
-  setupType: z.enum(["desktop", "laptop", "both"]).optional().nullable(),
-  // Desktop Specs
-  cpu: z.string().trim().max(100).nullable().optional(),
-  gpu: z.string().trim().max(100).nullable().optional(),
-  ram: z.string().trim().max(100).nullable().optional(),
-  storage: z.string().trim().max(100).nullable().optional(),
-  motherboard: z.string().trim().max(100).nullable().optional(),
-  display: z.string().trim().max(100).nullable().optional(),
-  mouse: z.string().trim().max(100).nullable().optional(),
-  keyboard: z.string().trim().max(100).nullable().optional(),
-  headset: z.string().trim().max(100).nullable().optional(),
-  // Laptop Specs
-  laptopModel: z.string().trim().max(100).nullable().optional(),
-  laptopCpu: z.string().trim().max(100).nullable().optional(),
-  laptopGpu: z.string().trim().max(100).nullable().optional(),
-  laptopIgpu: z.string().trim().max(100).nullable().optional(),
-  laptopRam: z.string().trim().max(100).nullable().optional(),
-  laptopStorage: z.string().trim().max(100).nullable().optional(),
-  laptopDisplay: z.string().trim().max(100).nullable().optional(),
-  laptopMouse: z.string().trim().max(100).nullable().optional(),
-  laptopHeadset: z.string().trim().max(100).nullable().optional(),
-  // Competitive Game Configs & Settings
-  gameSettings: z.array(gameSetting).max(12).nullable().optional(),
-  // Clips & Highlights Showcase
-  clips: z.array(clipItem).max(12).nullable().optional(),
-  // Tournament & Esports Timeline
-  tournaments: z.array(tournamentItem).max(25).nullable().optional(),
-  // Holographic 3D Gamer Passport
-  passport: gamerPassportConfig.nullable().optional(),
-  // 1-Click GG Kudos Reaction Deck
-  kudos: kudosRecord.nullable().optional(),
-  // RPG Skill Matrix & Playstyle Hexagon
-  skillMatrix: skillMatrixConfig.nullable().optional(),
-  // Interactive Community & Low-Spec Features:
-  guestbook: guestbookConfig.nullable().optional(),
-  chillLounge: chillLoungeConfig.nullable().optional(),
-  casualCorner: casualCornerConfig.nullable().optional(),
-  potatoPcGuide: potatoPcGuideConfig.nullable().optional(),
-  themeMatrix: themeMatrixConfig.nullable().optional(),
-  // 5 New Super Features Pack 2:
-  potatoRig: potatoRigConfig.nullable().optional(),
-  reactionGame: reactionGameConfig.nullable().optional(),
-  specAdvisor: specAdvisorConfig.nullable().optional(),
-  partyBeacon: partyBeaconConfig.nullable().optional(),
-  gamingJournal: gamingJournalConfig.nullable().optional(),
+/** Page-level switches for the public profile. */
+export const featureToggles = z.object({
+  enterScreen: z.boolean(),
+  viewCounter: z.boolean(),
+  aboutPage: z.boolean(),
+  localTime: z.boolean(),
+  notifyDiscord: z.boolean(),
 }).partial();
+export type FeatureToggles = z.infer<typeof featureToggles>;
 
-export const gameItem = z.object({
+const listOf = (maxItems: number, maxLength: number) =>
+  z.array(z.string().trim().min(1).max(maxLength)).max(maxItems);
+
+export const projectItem = z.object({
   id: z.string().regex(/^[a-z0-9-]{1,40}$/),
-  title: z.string().trim().min(1).max(100),
-  coverUrl: optionalUrl,
-  status: z.enum(["playing", "completed", "favorite", "backlog"]),
-  platform: z.string().trim().max(50).nullable().optional(),
-  hours: z.number().int().min(0).max(999999).nullable().optional(),
-  rating: z.number().min(0).max(10).nullable().optional(),
+  title: z.string().trim().min(1).max(60),
+  description: shortText(200),
+  tags: listOf(6, 24).optional(),
+  url: optionalUrl,
 });
+export type ProjectItem = z.infer<typeof projectItem>;
+
+/** A contact link: HTTPS or an email (mailto:) address. */
+const mailtoUrl = z.string().trim().max(200).regex(/^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/, "Use mailto:name@example.com");
+export const contactUrl = z.union([httpsUrl, mailtoUrl]);
+const optionalContactUrl = z.union([contactUrl, z.literal("")]).transform(v => v || null).nullable().optional();
+
+export const contactLink = z.object({
+  label: z.string().trim().min(1).max(30),
+  url: contactUrl,
+});
+export type ContactLink = z.infer<typeof contactLink>;
+
+export const faqItem = z.object({
+  question: z.string().trim().min(1).max(120),
+  answer: z.string().trim().min(1).max(400),
+});
+export type FaqItem = z.infer<typeof faqItem>;
+
+/** Extra content that only appears on the /about-introduction page. */
+export const aboutDetails = z.object({
+  showStory: z.boolean(),
+  story: shortText(1200),
+  showServices: z.boolean(),
+  services: listOf(8, 80),
+  showStack: z.boolean(),
+  stack: listOf(20, 30),
+  showCurrently: z.boolean(),
+  currently: listOf(6, 120),
+  showProjects: z.boolean(),
+  projects: z.array(projectItem).max(6),
+  showProcess: z.boolean(),
+  process: listOf(6, 140),
+  showFaq: z.boolean(),
+  faq: z.array(faqItem).max(8),
+  showWorkWithMe: z.boolean(),
+  contactUrl: optionalContactUrl,
+  /** Extra buttons next to Portfolio / Contact, e.g. Telegram or email. */
+  contactLinks: z.array(contactLink).max(4),
+}).partial();
+export type AboutDetails = z.infer<typeof aboutDetails>;
+
+const SETUP_KEYS = Object.keys(setupSpecs.shape);
+
+/**
+ * Older saves kept rig specs flat at the root of the JSON next to ~15 gaming
+ * modules. Lift those specs into `setup` so existing data survives; every
+ * removed module key is dropped by the object schema below.
+ */
+function liftLegacySetup(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const record = value as Record<string, unknown>;
+  if (record.setup !== undefined) return record;
+  const setup: Record<string, unknown> = {};
+  for (const key of SETUP_KEYS) if (record[key] !== undefined) setup[key] = record[key];
+  return Object.keys(setup).length ? { ...record, setup } : record;
+}
+
+export const profileExtras = z.preprocess(
+  liftLegacySetup,
+  z.object({
+    setup: setupSpecs.nullable().optional(),
+    about: aboutInfo.nullable().optional(),
+    features: featureToggles.nullable().optional(),
+    aboutDetails: aboutDetails.nullable().optional(),
+  }),
+);
+export type ProfileExtras = z.infer<typeof profileExtras>;
 
 export const profileInput = z.object({
   displayName: z.string().trim().min(1).max(60), username: z.string().trim().regex(/^[a-zA-Z0-9_.-]{2,30}$/), bio: z.string().trim().max(500),
   status: z.string().trim().max(80).nullable().optional(), avatarUrl: optionalUrl, bannerUrl: optionalUrl, musicUrl: optionalUrl,
   trackTitle: z.string().trim().max(80).nullable().optional(), trackArtist: z.string().trim().max(80).nullable().optional(),
   seoTitle: z.string().trim().min(1).max(80), seoDescription: z.string().trim().max(160), socialLinks: z.array(socialLink).max(12).refine(links => new Set(links.map(link => link.id)).size === links.length, "Link identifiers must be unique"),
-  gamingSetup: gamingGear.nullable().optional(),
-  favoriteGames: z.array(gameItem).max(30).nullable().optional(),
+  extras: profileExtras.nullable().optional(),
   discordId: z.string().trim().max(40).regex(/^[0-9]*$/).nullable().optional(),
   steamId: z.string().trim().max(120).nullable().optional(),
   publicMessages: z.boolean().optional(), messagesEnabled: z.boolean().optional(), analyticsEnabled: z.boolean().optional(), retentionDays: z.number().int().min(7).max(365).optional(),
@@ -424,13 +181,6 @@ export const eventInput = z.discriminatedUnion("eventType", [
     eventType: z.literal("social_link_click"),
     pagePath: allowedProfilePath.default("/"),
     linkId: z.string().regex(/^[a-z0-9-]{1,40}$/),
-    referrer: z.string().max(500).optional(),
-  }),
-  z.object({
-    eventType: z.literal("interaction"),
-    pagePath: allowedProfilePath.default("/"),
-    action: z.string().trim().min(1).max(100),
-    detail: z.string().max(100).optional(),
     referrer: z.string().max(500).optional(),
   }),
 ]);

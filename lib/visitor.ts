@@ -193,87 +193,8 @@ declare global {
   var __visitorSessionLogs: VisitorSessionLog[] | undefined;
 }
 
-if (!globalThis.__visitorSessionLogs) {
-  // Seed with diverse initial samples so the dashboard is immediately informative and useful
-  const now = Date.now();
-  globalThis.__visitorSessionLogs = [
-    {
-      id: "seed-1",
-      timestamp: new Date(now - 4 * 60 * 1000).toISOString(),
-      pagePath: "/",
-      countryCode: "ID",
-      countryName: "Indonesia",
-      countryFlag: "🇮🇩",
-      deviceType: "desktop",
-      os: "Windows 11 / 10",
-      browser: "Chrome",
-      referrer: "Discord Community",
-      referrerDomain: "discord.com",
-      action: "Copied Riot Tag",
-      isNewVisitor: false,
-    },
-    {
-      id: "seed-2",
-      timestamp: new Date(now - 18 * 60 * 1000).toISOString(),
-      pagePath: "/about-introduction",
-      countryCode: "US",
-      countryName: "United States",
-      countryFlag: "🇺🇸",
-      deviceType: "desktop",
-      os: "Windows 11 / 10",
-      browser: "Chrome",
-      referrer: "Steam Community",
-      referrerDomain: "steamcommunity.com",
-      action: "Sent GG Kudos",
-      isNewVisitor: true,
-    },
-    {
-      id: "seed-3",
-      timestamp: new Date(now - 42 * 60 * 1000).toISOString(),
-      pagePath: "/",
-      countryCode: "JP",
-      countryName: "Japan",
-      countryFlag: "🇯🇵",
-      deviceType: "mobile",
-      os: "iOS",
-      browser: "Safari",
-      referrer: "X / Twitter",
-      referrerDomain: "x.com",
-      action: "Explored Rig Specs",
-      isNewVisitor: true,
-    },
-    {
-      id: "seed-4",
-      timestamp: new Date(now - 95 * 60 * 1000).toISOString(),
-      pagePath: "/",
-      countryCode: "SG",
-      countryName: "Singapore",
-      countryFlag: "🇸🇬",
-      deviceType: "desktop",
-      os: "macOS",
-      browser: "Edge",
-      referrer: "Direct Traffic",
-      referrerDomain: "Direct",
-      action: "Viewed Profile",
-      isNewVisitor: false,
-    },
-    {
-      id: "seed-5",
-      timestamp: new Date(now - 140 * 60 * 1000).toISOString(),
-      pagePath: "/about-introduction",
-      countryCode: "DE",
-      countryName: "Germany",
-      countryFlag: "🇩🇪",
-      deviceType: "console",
-      os: "Linux",
-      browser: "Steam Client",
-      referrer: "Steam Community",
-      referrerDomain: "steamcommunity.com",
-      action: "Viewed Rig Specs",
-      isNewVisitor: true,
-    },
-  ];
-}
+// Starts empty: the dashboard shows only real visitors (no seeded sample rows).
+globalThis.__visitorSessionLogs ??= [];
 
 export function recordVisitorSession(session: VisitorSessionLog): void {
   const logs = globalThis.__visitorSessionLogs || [];

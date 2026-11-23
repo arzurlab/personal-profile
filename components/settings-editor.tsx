@@ -68,7 +68,12 @@ export function SettingsEditor({ initial }: { initial: Profile }) {
       const response = await fetch("/api/admin/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings),
+        body: JSON.stringify({
+          analyticsEnabled: settings.analyticsEnabled,
+          messagesEnabled: settings.messagesEnabled,
+          publicMessages: settings.publicMessages,
+          retentionDays: settings.retentionDays,
+        }),
       });
       const result = await response.json();
       if (!response.ok)

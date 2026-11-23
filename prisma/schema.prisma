@@ -82,8 +82,8 @@ model Profile {
   trackTitle        String?
   trackArtist       String?
   socialLinks       Json     @default("[]")
-  gamingSetup       Json     @default("{}")
-  favoriteGames     Json     @default("[]")
+  /// Setup specs, about info and feature toggles (see lib/validation.ts profileExtras).
+  extras            Json     @default("{}") @map("gamingSetup")
   discordId         String?
   steamId           String?
   seoTitle          String   @default("Personal profile")

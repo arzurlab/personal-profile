@@ -1,7 +1,5 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
+# Dependencies
+node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -10,53 +8,83 @@
 !.yarn/releases
 !.yarn/versions
 
-# testing
-/coverage
+# Next.js & Build Outputs
+.next/
+out/
+build/
+dist/
 
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-*.log
-
-# env files (can opt-in for committing if needed)
-.env*
-!.env.example
+# Prisma & Generated Code
 /generated/
 
-# vercel
-.vercel
+# Environment & Secrets
+.env*
+!.env.example
+!.env*.example
+*.pem
+*.key
+*.cert
+*.crt
 
-# typescript
+# TypeScript & Compilers
 *.tsbuildinfo
 next-env.d.ts
 
-# AI tools
-/.agents/
-/.claude/
-/.windsurf/
+# Testing & Coverage
+coverage/
+.vitest/
+test-results/
+
+# Caches & Linting
+.cache/
+.eslintcache
+.turbo/
+.parcel-cache/
+
+# Logs & Diagnostics
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-debug.log*
+
+# AI Assistants & Agents
+.agents/
+.claude/
+.windsurf/
+.cursor/
+.gemini/
 skills-lock.json
 
-# OS files
-.DS_Store
-Thumbs.db
-
-# editors
-.idea
+# IDEs & Code Editors
+.idea/
 .vscode/
+*.swp
+*.swo
+*~
+*.sublime-project
+*.sublime-workspace
 
-# caches
-.eslintcache
-.turbo
+# Operating System Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Deployment & Hosting
+.vercel/
+.netlify/
+
+# Local Databases (if used for testing/dev)
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.db-shm
+*.db-wal

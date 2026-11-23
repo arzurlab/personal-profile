@@ -11,8 +11,8 @@ const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }) }
 const rl = createInterface({ input: stdin, output: stdout });
 try {
   if (await db.user.count() > 0) throw new Error("An admin already exists. Provisioning is one-time only.");
-  const password = await rl.question("Choose a password (at least 14 characters): ");
-  if (password.length < 14) throw new Error("Password must have at least 14 characters.");
+  const password = await rl.question("Choose a password (at least 8 characters): ");
+  if (password.length < 8) throw new Error("Password must have at least 8 characters.");
   const id = randomUUID();
   await db.$transaction(async tx => {
     if (await tx.user.count() > 0) throw new Error("Admin already exists.");

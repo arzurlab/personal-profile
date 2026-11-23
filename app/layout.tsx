@@ -22,16 +22,20 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 import { ThemeProvider } from "@/components/theme-provider";
-import { KonamiEasterEgg } from "@/components/konami-easter-egg";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.BETTER_AUTH_URL || "http://localhost:3000"),
   title: "Arzur Sanctum.",
   description: "A digital studio. By Arzur.",
   icons: {
-    icon: "/logo.png",
-    shortcut: "/logo.png",
-    apple: "/logo.png",
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.png", type: "image/png", sizes: "32x32" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: [
+      { url: "/apple-icon.png", sizes: "180x180", type: "image/png" },
+    ],
   },
 };
 export default function RootLayout({
@@ -53,7 +57,6 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           {children}
-          <KonamiEasterEgg />
         </ThemeProvider>
       </body>
     </html>

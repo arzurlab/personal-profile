@@ -1,26 +1,30 @@
-import { Zap } from "lucide-react";
-import Link from "next/link";
-
+/**
+ * Shown while a public page streams in. It mirrors the bio card's layout so
+ * the real card replaces it without the page jumping around.
+ */
 export default function Loading() {
   return (
-    <main className="public-scene scene aurora">
-      <div className="setup-shell">
-        <Link href="/" className="public-brand">
-          <span className="public-brand-mark">
-            <Zap size={18} fill="currentColor" />
+    <main className="dark bio-page scene aurora" aria-busy="true">
+      <div className="bio-stage is-entered">
+        <div className="bio-card glass bio-skeleton" role="status">
+          <span className="sr-only">Loading profile…</span>
+          <span className="sk sk-avatar" />
+          <span className="sk sk-line" style={{ width: "46%", height: 26 }} />
+          <span className="sk sk-line" style={{ width: "28%" }} />
+          <span className="sk sk-line" style={{ width: "78%", marginTop: 10 }} />
+          <span className="sk sk-line" style={{ width: "64%" }} />
+          <span className="sk sk-block" />
+          <span className="sk-icons">
+            {Array.from({ length: 4 }, (_, i) => (
+              <span key={i} className="sk sk-icon" />
+            ))}
           </span>
-          <strong>
-            Arzur Sanctum<span>.</span>
-          </strong>
-        </Link>
-        <div className="setup-content">
-          <p className="public-kicker">LOADING PROFILE</p>
-          <h1>
-            Just a<br />
-            <em>moment.</em>
-          </h1>
-          <p>Putting this space together.</p>
         </div>
+        <p className="bio-loading-text" aria-hidden="true">
+          loading<span>.</span>
+          <span>.</span>
+          <span>.</span>
+        </p>
       </div>
     </main>
   );

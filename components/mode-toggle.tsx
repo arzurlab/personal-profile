@@ -7,13 +7,16 @@ import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+const noopSubscribe = () => () => {};
+
 export function ModeToggle({ className }: { className?: string }) {
   const { theme, resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
+  // true on the client, false during SSR — avoids a hydration mismatch on the icon.
+  const mounted = React.useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
 
   const toggleTheme = () => {
     const currentTheme = resolvedTheme || theme;
