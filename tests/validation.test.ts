@@ -28,7 +28,7 @@ describe("server validation", () => {
     const ok = profileInput.safeParse({
       ...base,
       extras: {
-        about: { enabled: true, nickname: "Arzur", team: "The Capy Team (TCT)", portfolioUrl: "https://example.com", availableForWork: true },
+        about: { enabled: true, nickname: "Arzur", team: "Krongdevs", portfolioUrl: "https://example.com", availableForWork: true },
         features: { enterScreen: false, viewCounter: true, aboutPage: false },
         setup: { enabled: true, showOnAboutPage: false, cpu: "Ryzen 7" },
       },

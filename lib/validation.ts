@@ -143,6 +143,121 @@ function liftLegacySetup(value: unknown) {
   return Object.keys(setup).length ? { ...record, setup } : record;
 }
 
+export const audioTrack = z.object({
+  id: z.string().regex(/^[a-z0-9-]{1,40}$/),
+  url: httpsUrl,
+  title: shortText(80),
+  artist: shortText(80),
+  coverUrl: optionalUrl,
+});
+export type AudioTrack = z.infer<typeof audioTrack>;
+
+export const builtInWidgetTypes = [
+  "avatar",
+  "identity",
+  "bio",
+  "location",
+  "about",
+  "discord",
+  "steam",
+  "socials",
+  "music",
+  "footer",
+  "setup",
+  "noteBox",
+  "messageWall",
+] as const;
+
+export const customWidgetTypes = [
+  "custom_card",
+  "custom_text",
+  "custom_link",
+  "custom_badge",
+  "custom_divider",
+  "custom_image",
+  "custom_embed",
+  "custom_countdown",
+  "custom_copy",
+  "custom_spotify",
+] as const;
+
+export const widgetType = z.enum([...builtInWidgetTypes, ...customWidgetTypes]);
+export type WidgetType = z.infer<typeof widgetType>;
+
+export const widgetStyle = z.object({
+  variant: z.enum(["glass", "tinted", "minimal", "solid", "neon", "gradient", "outline", "retro"]).optional(),
+  align: z.enum(["left", "center", "right"]).optional(),
+  padding: z.enum(["compact", "normal", "spacious"]).optional(),
+  rounded: z.enum(["sm", "md", "lg", "full"]).optional(),
+}).partial();
+export type WidgetStyle = z.infer<typeof widgetStyle>;
+
+export const widgetContentConfig = z.object({
+  title: shortText(80),
+  body: shortText(600),
+  url: optionalUrl,
+  imageUrl: optionalUrl,
+  buttonLabel: shortText(40),
+  badgeText: shortText(40),
+  badgeColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
+  dividerLabel: shortText(40),
+  height: z.number().int().min(80).max(520).optional(),
+  copyValue: shortText(200),
+  targetDate: shortText(40),
+  numberStyle: z.enum(["cards", "flip", "neon", "minimal", "pill"]).optional(),
+}).partial();
+export type WidgetContentConfig = z.infer<typeof widgetContentConfig>;
+
+export const layoutWidget = z.object({
+  id: z.string().regex(/^[a-zA-Z0-9_-]{1,50}$/),
+  type: widgetType,
+  zone: z.enum(["card", "below"]),
+  enabled: z.boolean().default(true),
+  label: shortText(60),
+  style: widgetStyle.optional(),
+  config: widgetContentConfig.optional(),
+});
+export type LayoutWidget = z.infer<typeof layoutWidget>;
+
+export const detailSectionTypes = [
+  "hero",
+  "story",
+  "projects",
+  "services",
+  "stack",
+  "currently",
+  "process",
+  "setup",
+  "faq",
+  "workWithMe",
+] as const;
+
+export const detailSectionItem = z.object({
+  id: z.string().regex(/^[a-zA-Z0-9_-]{1,50}$/),
+  type: z.enum(detailSectionTypes),
+  enabled: z.boolean().default(true),
+  label: shortText(60),
+});
+export type DetailSectionItem = z.infer<typeof detailSectionItem>;
+
+export const layoutConfig = z.object({
+  widgets: z.array(layoutWidget).max(40).optional(),
+  detailSections: z.array(detailSectionItem).max(20).optional(),
+  detailWidth: z.number().int().min(420).max(1200).optional(),
+  location: shortText(60),
+  showVolumeButton: z.boolean().optional(),
+  showVinylDisc: z.boolean().optional(),
+  cardWidth: z.number().int().min(320).max(1200).optional(),
+  cardTint: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullable().optional(),
+  cardOpacity: z.number().int().min(10).max(95).optional(),
+  backgroundVideoUrl: optionalUrl,
+  particles: z.enum(["none", "stars", "snow", "rain", "dust"]).optional(),
+  avatarFrame: z.enum(["none", "glow", "pulse", "rainbow", "neon-ring"]).optional(),
+  nameEffect: z.enum(["glow", "shimmer", "rainbow", "typewriter"]).optional(),
+  enterText: shortText(40),
+}).partial();
+export type LayoutConfig = z.infer<typeof layoutConfig>;
+
 export const profileExtras = z.preprocess(
   liftLegacySetup,
   z.object({
@@ -150,6 +265,8 @@ export const profileExtras = z.preprocess(
     about: aboutInfo.nullable().optional(),
     features: featureToggles.nullable().optional(),
     aboutDetails: aboutDetails.nullable().optional(),
+    tracks: z.array(audioTrack).max(20).nullable().optional(),
+    layout: layoutConfig.nullable().optional(),
   }),
 );
 export type ProfileExtras = z.infer<typeof profileExtras>;

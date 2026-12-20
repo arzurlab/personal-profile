@@ -2,7 +2,13 @@ import "server-only";
 import { cache } from "react";
 import { db } from "@/lib/db";
 import { defaultTheme, themeConfig, socialLink, profileExtras } from "@/lib/validation";
-import { ABOUT_DEFAULTS, ABOUT_DETAILS_DEFAULTS, resolveExtras } from "@/lib/profile-features";
+import {
+  ABOUT_DEFAULTS,
+  ABOUT_DETAILS_DEFAULTS,
+  resolveExtras,
+  resolveLayout,
+  resolveTracks,
+} from "@/lib/profile-features";
 import { getSteamProfile } from "@/lib/steam";
 import { AVATAR_TRANSFORM, BANNER_TRANSFORM, cloudinaryVariant } from "@/lib/image-url";
 import { z } from "zod";
@@ -59,7 +65,7 @@ export function parseExtras(value: unknown) {
   return profileExtras.safeParse(value).data || {};
 }
 
-/** Extras for the editor, with the About defaults filled in so they get saved. */
+/** Extras for the editor, with the About and Layout defaults filled in so they get saved. */
 function editableExtras(value: unknown) {
   const extras = parseExtras(value);
   return {
@@ -67,6 +73,8 @@ function editableExtras(value: unknown) {
     about: { ...ABOUT_DEFAULTS, ...(extras.about ?? {}) },
     features: extras.features ?? {},
     aboutDetails: { ...ABOUT_DETAILS_DEFAULTS, ...(extras.aboutDetails ?? {}) },
+    tracks: extras.tracks ?? [],
+    layout: resolveLayout(extras.layout),
   };
 }
 
@@ -136,7 +144,14 @@ export const publicProfile = cache(async function publicProfile() {
     steamId: profile.steamId || null,
     steamProfile,
     socialLinks: parseLinks(profile.socialLinks),
-    ...resolveExtras(parseExtras(profile.extras)),
+    ...(() => {
+      const parsed = parseExtras(profile.extras);
+      const resolved = resolveExtras(parsed);
+      return {
+        ...resolved,
+        audioTracks: resolveTracks(profile, parsed.tracks),
+      };
+    })(),
     messagesEnabled: profile.messagesEnabled,
     publicMessages: profile.publicMessages,
     analyticsEnabled: profile.analyticsEnabled,

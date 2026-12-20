@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useState, type ReactNode } from "react";
+import Link from "next/link";
 import {
   ArrowRight,
   BookOpen,
@@ -11,13 +12,12 @@ import {
   Clock3,
   Cpu,
   ExternalLink,
-  Eye,
   FolderGit2,
   ImageIcon,
   Laptop,
+  LayoutGrid,
   Link2,
   MessageSquareText,
-  MousePointerClick,
   Music2,
   Plus,
   Radio,
@@ -31,7 +31,17 @@ import {
 import { SectionHeader } from "@/components/dashboard-ui";
 import { MediaUploader } from "@/components/media-uploader";
 import { AVAILABILITY, FEATURE_DEFAULTS, SETUP_FIELDS } from "@/lib/profile-features";
-import type { AboutDetails, AboutInfo, ContactLink, FaqItem, FeatureToggles, ProjectItem, SetupSpecs } from "@/lib/validation";
+import type {
+  AboutDetails,
+  AboutInfo,
+  AudioTrack,
+  ContactLink,
+  FaqItem,
+  FeatureToggles,
+  LayoutConfig,
+  ProjectItem,
+  SetupSpecs,
+} from "@/lib/validation";
 
 type SocialLink = { id: string; label: string; url: string };
 type Extras = {
@@ -39,6 +49,8 @@ type Extras = {
   about: AboutInfo;
   features: FeatureToggles;
   aboutDetails: AboutDetails;
+  tracks?: AudioTrack[] | null;
+  layout?: LayoutConfig | null;
 };
 type ListKey = "services" | "stack" | "currently" | "process";
 
@@ -360,7 +372,7 @@ export function ProfileEditor({
 
         <section className="surface-card editor-section">
           <SectionHeader
-            title="Images & audio"
+            title="Images"
             detail="Upload directly to Cloudinary or link secure media URLs."
             action={
               <span className="section-icon">
@@ -387,46 +399,21 @@ export function ProfileEditor({
             />
           </div>
           <div className="editor-divider" />
-          <div className="editor-subheading">
-            <Music2 size={17} />
-            <strong>Profile soundtrack</strong>
-            <span>optional</span>
-          </div>
-          <div className="field-grid">
-            <MediaUploader
-              label="Soundtrack audio"
-              helperText="MP3, WAV, OGG, M4A up to 30MB"
-              type="audio"
-              value={profile.musicUrl}
-              onChange={(url) => update("musicUrl", url)}
-              placeholder="https://example.com/track.mp3"
-              onAudioMetadata={({ title, artist }) => {
-                if (title && !profile.trackTitle) update("trackTitle", title);
-                if (artist && !profile.trackArtist) update("trackArtist", artist);
-              }}
-            />
-            <div className="field-grid two-col">
-              <label className="form-field">
-                <span>Track title</span>
-                <input
-                  className="input"
-                  value={profile.trackTitle || ""}
-                  onChange={(event) => update("trackTitle", event.target.value)}
-                  placeholder="Song title"
-                />
-              </label>
-              <label className="form-field">
-                <span>Artist</span>
-                <input
-                  className="input"
-                  value={profile.trackArtist || ""}
-                  onChange={(event) =>
-                    update("trackArtist", event.target.value)
-                  }
-                  placeholder="Artist name"
-                />
-              </label>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3.5">
+            <div className="flex items-center gap-3">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[var(--accent)]/15 text-[var(--accent)]">
+                <Music2 size={17} />
+              </span>
+              <div>
+                <strong className="block text-sm">Audio playlist & vinyl player</strong>
+                <small className="text-xs opacity-65">
+                  Songs, MP3 uploads, YouTube links, and covers are managed in one place in the Layout Designer.
+                </small>
+              </div>
             </div>
+            <Link href="/dashboard/layout-editor" className="button button-secondary button-small">
+              <LayoutGrid size={14} /> Manage in Layout <ArrowRight size={14} />
+            </Link>
           </div>
         </section>
 
@@ -579,30 +566,22 @@ export function ProfileEditor({
 
         <section className="surface-card editor-section" id="editor-features">
           <SectionHeader
-            title="Page features"
-            detail="Switch parts of your public page on or off. Changes go live when you publish."
+            title="Page behavior"
+            detail="Core interaction switches. To show, hide, or reorder any card or section, use the Layout Designer."
             action={
-              <span className="section-icon">
-                <Sparkles size={19} />
-              </span>
+              <Link href="/dashboard/layout-editor" className="button button-secondary button-small">
+                <LayoutGrid size={14} /> Open Layout Designer
+              </Link>
             }
           />
           <div className="setting-list">
             <FeatureToggle
-              icon={<MousePointerClick size={20} strokeWidth={1.8} />}
+              icon={<Sparkles size={20} strokeWidth={1.8} />}
               title="&quot;Click to enter&quot; screen"
               on={feature("enterScreen")}
               onText="Visitors click once to enter; your soundtrack starts on that click"
               offText="Profile shows immediately; music waits for the play button"
               onChange={(on) => updateExtras("features", "enterScreen", on)}
-            />
-            <FeatureToggle
-              icon={<Eye size={20} strokeWidth={1.8} />}
-              title="Profile view counter"
-              on={feature("viewCounter")}
-              onText="Total views are shown on your card"
-              offText="View count is hidden (still recorded in Analytics)"
-              onChange={(on) => updateExtras("features", "viewCounter", on)}
             />
             <FeatureToggle
               icon={<BookOpen size={20} strokeWidth={1.8} />}
@@ -611,22 +590,6 @@ export function ProfileEditor({
               onText="A “More about me” link opens the longer page"
               offText="Link is hidden and the page redirects to your profile"
               onChange={(on) => updateExtras("features", "aboutPage", on)}
-            />
-            <FeatureToggle
-              icon={<MessageSquareText size={20} strokeWidth={1.8} />}
-              title="Anonymous note box"
-              on={profile.messagesEnabled}
-              onText="Visitors can send you a private note"
-              offText="The note button is hidden"
-              onChange={(on) => update("messagesEnabled", on)}
-            />
-            <FeatureToggle
-              icon={<Radio size={20} strokeWidth={1.8} />}
-              title="Public notes wall"
-              on={profile.publicMessages}
-              onText="Notes you approve are shown under your card"
-              offText="Approved notes stay private"
-              onChange={(on) => update("publicMessages", on)}
             />
             <FeatureToggle
               icon={<Clock3 size={20} strokeWidth={1.8} />}
@@ -706,7 +669,7 @@ export function ProfileEditor({
                 maxLength={80}
                 value={about.team || ""}
                 onChange={(event) => updateExtras("about", "team", event.target.value)}
-                placeholder="The Capy Team (TCT)"
+                placeholder="Krongdevs"
               />
             </label>
             <label className="form-field">
